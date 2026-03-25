@@ -10,6 +10,22 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: Scaffold(body: SakuraAnimation()));
+    return const MaterialApp(
+      home: Scaffold(
+        body: SakuraAnimation(
+          speed: 0.02,
+          petalCount: 20,
+          petalSize: 10,
+          rotationType: SakuraRotationType.circular,
+          windStrength: 0.5,
+          petalColors: [
+            Colors.black,
+            Colors.pink,
+            Colors.yellow,
+            Colors.deepOrange,
+          ],
+        ),
+      ),
+    );
   }
 }

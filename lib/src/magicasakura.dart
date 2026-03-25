@@ -1,8 +1,32 @@
-import 'package:flutter/material.dart';
+library magicasakura;
+
 import 'dart:math';
+import 'package:flutter/material.dart';
+
+enum SakuraRotationType {
+  none,
+  spin,
+  swing,
+  circular,
+}
 
 class SakuraAnimation extends StatefulWidget {
-  const SakuraAnimation({super.key});
+  final double speed;
+  final int petalCount;
+  final double petalSize;
+  final double windStrength;
+  final SakuraRotationType rotationType;
+  final List<Color>? petalColors;
+
+  const SakuraAnimation({
+    super.key,
+    this.speed = 0.05,
+    this.petalCount = 30,
+    this.petalSize = 10,
+    this.windStrength = 0.3,
+    this.rotationType = SakuraRotationType.spin,
+    this.petalColors,
+  });
 
   @override
   State<SakuraAnimation> createState() => _SakuraAnimationState();
@@ -10,16 +34,17 @@ class SakuraAnimation extends StatefulWidget {
 
 class _SakuraAnimationState extends State<SakuraAnimation>
     with SingleTickerProviderStateMixin {
+
   late AnimationController controller;
-  final Random random = Random();
 
   @override
   void initState() {
+    super.initState();
+
     controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 20),
     )..repeat();
-    super.initState();
   }
 
   @override
@@ -34,7 +59,15 @@ class _SakuraAnimationState extends State<SakuraAnimation>
       animation: controller,
       builder: (_, __) {
         return CustomPaint(
-          painter: SakuraPainter(controller.value),
+          painter: SakuraPainter(
+            progress: controller.value,
+            speed: widget.speed,
+            petalCount: widget.petalCount,
+            petalSize: widget.petalSize,
+            windStrength: widget.windStrength,
+            rotationType: widget.rotationType,
+            petalColors: widget.petalColors,
+          ),
           size: Size.infinite,
         );
       },
@@ -44,23 +77,103 @@ class _SakuraAnimationState extends State<SakuraAnimation>
 
 class SakuraPainter extends CustomPainter {
   final double progress;
+  final double speed;
+  final int petalCount;
+  final double petalSize;
+  final double windStrength;
+  final SakuraRotationType rotationType;
+  final List<Color>? petalColors;
+
   final Random random = Random();
 
-  SakuraPainter(this.progress);
+  SakuraPainter({
+    required this.progress,
+    required this.speed,
+    required this.petalCount,
+    required this.petalSize,
+    required this.windStrength,
+    required this.rotationType,
+    required this.petalColors,
+  });
+
+  Color getRandomColor() {
+    if (petalColors == null || petalColors!.isEmpty) {
+      return Colors.pinkAccent;
+    }
+    return petalColors![random.nextInt(petalColors!.length)];
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.pinkAccent;
 
-    for (int i = 0; i < 20; i++) {
-      double x = random.nextDouble() * size.width;
-      double y = ((progress * 0.1) * size.height + i * 40) % size.height;
+    for (int i = 0; i < petalCount; i++) {
 
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, y), width: 6, height: 10),
-        paint..color = Colors.pinkAccent,
-      );
+      final paint = Paint()..color = getRandomColor();
+
+      double baseX = random.nextDouble() * size.width;
+
+      double wind = sin(progress * 2 * pi + i) * 30 * windStrength;
+
+      double x = baseX + wind;
+
+      double y = (progress * size.height * speed + i * 60) % size.height;
+
+      canvas.save();
+
+      switch (rotationType) {
+
+        case SakuraRotationType.spin:
+          canvas.translate(x, y);
+          canvas.rotate(progress * 2 * pi);
+          drawPetal(canvas, paint);
+          break;
+
+        case SakuraRotationType.swing:
+          double swing = sin(progress * 2 * pi + i) * 0.5;
+          canvas.translate(x, y);
+          canvas.rotate(swing);
+          drawPetal(canvas, paint);
+          break;
+
+        case SakuraRotationType.circular:
+          double radius = 20;
+          x = x + cos(progress * 2 * pi + i) * radius;
+          y = y + sin(progress * 2 * pi + i) * radius;
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(x, y),
+              width: petalSize,
+              height: petalSize * 1.6,
+            ),
+            paint,
+          );
+          break;
+
+        case SakuraRotationType.none:
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(x, y),
+              width: petalSize,
+              height: petalSize * 1.6,
+            ),
+            paint,
+          );
+          break;
+      }
+
+      canvas.restore();
     }
+  }
+
+  void drawPetal(Canvas canvas, Paint paint) {
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: petalSize,
+        height: petalSize * 1.6,
+      ),
+      paint,
+    );
   }
 
   @override
